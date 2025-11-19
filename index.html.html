@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Société 76 - Gestion Stock Pâtisserie</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css"
+    />
+    <style>
+      :root {
+        --primary-color: #ff5e62;
+        --secondary-color: #ff9966;
+        --light-color: #fff5e6;
+        --dark-color: #333;
+        --warning-color: #ffc107;
+        --danger-color: #f44336;
+        --success-color: #4caf50;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", sans-serif;
+        background: var(--light-color);
+        color: var(--dark-color);
+      }
+
+      .welcome {
+        height: 100vh;
+        background: linear-gradient(
+          to right,
+          var(--secondary-color),
+          var(--primary-color)
+        );
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        position: relative;
+      }
+
+      .welcome::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: url("https://images.unsplash.com/photo-1589308078052-918f6ccf8f54?auto=format&fit=crop&w=1500&q=80")
+          center/cover no-repeat;
+        opacity: 0.2;
+        z-index: -1;
+      }
+
+      .welcome h1 {
+        font-size: 4em;
+        animation: slideIn 1.2s ease-in-out;
+        text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.4);
+      }
+
+      .logo {
+        font-size: 2em;
+        font-weight: bold;
+        margin-bottom: 20px;
+        text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.4);
+      }
+
+      .start-btn {
+        margin-top: 30px;
+        background: white;
+        color: var(--primary-color);
+        padding: 15px 30px;
+        font-size: 1.2em;
+        border-radius: 30px;
+        border: none;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+
+      .start-btn:hover {
+        transform: scale(1.05);
+        background: #ffe4d6;
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateY(-50px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .container {
+        display: none;
+        padding: 20px;
+        max-width: 1200px;
+        margin: auto;
+      }
+
+      table {
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      th,
+      td {
+        padding: 12px;
+        border-bottom: 1px solid #ddd;
+        text-align: center;
+      }
+
+      th {
+        background-color: var(--primary-color);
+        color: white;
+      }
+
+      input[type="number"],
+      input[type="text"],
+      select {
+        width: 80px;
+        padding: 5px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+
+      .btn {
+        margin: 10px;
+        padding: 10px 20px;
+        background-color: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+
+      .btn:hover {
+        opacity: 0.9;
+      }
+
+      .btn-warning {
+        background-color: var(--warning-color);
+      }
+
+      .btn-danger {
+        background-color: var(--danger-color);
+      }
+
+      .btn-success {
+        background-color: var(--success-color);
+      }
+
+      .summary {
+        margin-top: 20px;
+        background: #ffe8d6;
+        padding: 15px;
+        border-radius: 10px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .stats-card {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin: 5px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        min-width: 200px;
+      }
+
+      canvas {
+        margin-top: 40px;
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Navbar styles */
+      .navbar {
+        display: none;
+        background-color: var(--primary-color);
+        padding: 15px 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+      }
+
+      .navbar a {
+        color: white;
+        text-decoration: none;
+        margin-right: 20px;
+        font-weight: bold;
+        transition: 0.3s;
+      }
+
+      .navbar a:hover {
+        color: #ffe8d6;
+      }
+
+      .navbar-brand {
+        font-size: 1.2em;
+        margin-right: 30px;
+      }
+
+      /* History styles */
+      .history-item {
+        background: white;
+        padding: 15px;
+        margin: 10px 0;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        transition: 0.3s;
+      }
+
+      .history-item:hover {
+        background: #ffe8d6;
+      }
+
+      .history-date {
+        font-weight: bold;
+        color: var(--primary-color);
+      }
+
+      .history-total {
+        float: right;
+        font-weight: bold;
+      }
+
+      .pdf-preview {
+        width: 100%;
+        height: 500px;
+        border: 1px solid #ddd;
+        margin-top: 15px;
+        display: none;
+      }
+
+      .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .history-title {
+        margin: 0;
+      }
+
+      /* Recipe styles */
+      .recipe-form {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .recipe-form textarea {
+        width: 100%;
+        height: 100px;
+        margin: 10px 0;
+        padding: 10px;
+        border-radius: 5px;
+        border: 1px solid #ddd;
+      }
+
+      /* Calendar styles */
+      #calendar {
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        margin-top: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Mobile responsive */
+      @media (max-width: 768px) {
+        table,
+        .btn {
+          font-size: 14px;
+        }
+
+        input,
+        select {
+          width: 60px !important;
+          font-size: 12px;
+        }
+
+        .navbar a {
+          margin-right: 10px;
+          font-size: 14px;
+        }
+
+        .summary {
+          flex-direction: column;
+        }
+
+        .stats-card {
+          width: 100%;
+          margin: 5px 0;
+        }
+      }
+
+      /* Low stock warning */
+      .low-stock {
+        background-color: #fff3cd !important;
+      }
+
+      /* Tab system */
+      .tab-container {
+        display: flex;
+        margin-bottom: 20px;
+      }
+
+      .tab {
+        padding: 10px 20px;
+        cursor: pointer;
+        background: #ddd;
+        margin-right: 5px;
+        border-radius: 5px 5px 0 0;
+      }
+
+      .tab.active {
+        background: var(--primary-color);
+        color: white;
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      /* Nouveaux styles pour la gestion de stock */
+      .stock-management {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .stock-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .stock-table {
+        margin-top: 20px;
+      }
+
+      .stock-alert {
+        color: var(--danger-color);
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="welcome" id="welcome">
+      <div class="logo">Société 76</div>
+      <h1>Gestionnaire de Pâtisserie Premium</h1>
+      <button class="start-btn" onclick="startApp()">Commencer</button>
+    </div>
+
+    <nav class="navbar" id="navbar">
+      <span class="navbar-brand">Société 76</span>
+      <a href="#" id="dashboardLink"
+        ><i class="fas fa-chart-line"></i> Tableau de bord</a
+      >
+      <a href="#" id="historyLink"><i class="fas fa-history"></i> Historique</a>
+      <a href="#" id="stockLink"><i class="fas fa-boxes"></i> Gestion Stock</a>
+      <!-- <a href="#" id="recipesLink"><i class="fas fa-book"></i> Recettes</a>-->
+      <a href="#" id="calendarLink"
+        ><i class="fas fa-calendar"></i> Calendrier</a
+      >
+    </nav>
+
+    <div class="container" id="app">
+      <div class="tab-container">
+        <div class="tab active" onclick="switchTab('ventes')">Ventes</div>
+        <div class="tab" onclick="switchTab('stats')">Statistiques</div>
+        <div class="tab" onclick="switchTab('expenses')">Dépenses</div>
+        <!--  <div class="tab" onclick="switchTab('loyalty')">Fidélité</div>-->
+      </div>
+
+      <div id="ventes" class="tab-content active">
+        <!-- Contenu existant des ventes -->
+        <input
+          type="text"
+          placeholder="🔍 Rechercher un produit..."
+          oninput="filterProducts(this.value)"
+          style="
+            margin: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            width: 300px;
+            max-width: 100%;
+          "
+        />
+
+        <table>
+          <thead>
+            <tr>
+              <th>Produit</th>
+              <th>Catégorie</th>
+              <th>Stock initial</th>
+              <th>Stock restant</th>
+              <th>Retour</th>
+              <th>Prix</th>
+              <th>Profit</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+
+        <div class="summary">
+          <div id="dailySummary"></div>
+          <div class="stats-card">
+            <h4><i class="fas fa-chart-pie"></i> Aujourd'hui</h4>
+            <p id="todayProfit">Profit: 0 DT</p>
+            <p id="todaySales">Ventes: 0</p>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn" onclick="generatePDF(true)">
+            <i class="fas fa-save"></i> Enregistrer
+          </button>
+          <button class="btn" onclick="generatePDF(false)">
+            <i class="fas fa-file-pdf"></i> PDF
+          </button>
+          <button class="btn" onclick="exportToExcel()">
+            <i class="fas fa-file-excel"></i> Excel
+          </button>
+          <button class="btn btn-warning" onclick="exportInventory()">
+            <i class="fas fa-boxes"></i> Inventaire
+          </button>
+          <button class="btn btn-danger" onclick="resetAll()">
+            <i class="fas fa-redo-alt"></i> Réinitialiser
+          </button>
+        </div>
+
+        <canvas id="chart" height="100"></canvas>
+      </div>
+
+      <div id="stats" class="tab-content">
+        <h2><i class="fas fa-chart-bar"></i> Statistiques Avancées</h2>
+        <div class="summary">
+          <div class="stats-card">
+            <h4><i class="fas fa-star"></i> Meilleur Vente</h4>
+            <p id="bestSeller">Chargement...</p>
+          </div>
+          <div class="stats-card">
+            <h4><i class="fas fa-coins"></i> Marge Moyenne</h4>
+            <p id="avgMargin">Chargement...</p>
+          </div>
+          <div class="stats-card">
+            <h4><i class="fas fa-exclamation-triangle"></i> Stocks Faibles</h4>
+            <p id="lowStockCount">Chargement...</p>
+          </div>
+        </div>
+        <canvas id="statsChart" height="100"></canvas>
+      </div>
+
+      <div id="expenses" class="tab-content">
+        <h2><i class="fas fa-money-bill-wave"></i> Gestion des Dépenses</h2>
+        <div class="recipe-form">
+          <h3><i class="fas fa-plus-circle"></i> Ajouter une Dépense</h3>
+          <input
+            type="number"
+            id="expenseAmount"
+            placeholder="Montant (DT)"
+            style="width: 150px"
+          />
+          <input
+            type="text"
+            id="expenseDesc"
+            placeholder="Description"
+            style="width: 300px"
+          />
+          <select id="expenseCategory">
+            <option value="ingredients">Ingrédients</option>
+            <option value="equipment">Équipement</option>
+            <option value="salaries">Salaires</option>
+            <option value="other">Autre</option>
+          </select>
+          <button class="btn" onclick="recordExpense()">
+            <i class="fas fa-check"></i> Enregistrer
+          </button>
+        </div>
+
+        <h3 style="margin-top: 20px">
+          <i class="fas fa-list"></i> Dépenses Récentes
+        </h3>
+        <table id="expensesTable">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Catégorie</th>
+              <th>Montant</th>
+            </tr>
+          </thead>
+          <tbody id="expensesBody"></tbody>
+        </table>
+      </div>
+
+      <div id="loyalty" class="tab-content">
+        <h2><i class="fas fa-award"></i> Programme de Fidélité</h2>
+        <div class="recipe-form">
+          <h3><i class="fas fa-user-plus"></i> Ajouter un Client</h3>
+          <input
+            type="text"
+            id="clientName"
+            placeholder="Nom du client"
+            style="width: 200px"
+          />
+          <input
+            type="text"
+            id="clientPhone"
+            placeholder="Téléphone"
+            style="width: 150px"
+          />
+          <button class="btn" onclick="addClient()">
+            <i class="fas fa-user-plus"></i> Ajouter
+          </button>
+        </div>
+
+        <div class="recipe-form" style="margin-top: 20px">
+          <h3><i class="fas fa-coins"></i> Gérer les Points</h3>
+          <select id="clientList" style="width: 250px"></select>
+          <input
+            type="number"
+            id="pointsToAdd"
+            placeholder="Points à ajouter"
+            style="width: 150px"
+          />
+          <button class="btn" onclick="addLoyaltyPoints()">
+            <i class="fas fa-plus"></i> Ajouter Points
+          </button>
+        </div>
+
+        <h3 style="margin-top: 20px">
+          <i class="fas fa-trophy"></i> Top Clients
+        </h3>
+        <table id="clientsTable">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Téléphone</th>
+              <th>Points</th>
+              <th>Dernière Visite</th>
+            </tr>
+          </thead>
+          <tbody id="clientsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Nouvelle section pour la gestion de stock -->
+    <div class="container" id="stockContainer" style="display: none">
+      <h2><i class="fas fa-boxes"></i> Gestion des Stocks</h2>
+
+      <div class="stock-management">
+        <h3>
+          <i class="fas fa-plus-circle"></i> Ajouter/Mettre à jour un Produit
+        </h3>
+        <div class="stock-form">
+          <input
+            type="text"
+            id="stockProductName"
+            placeholder="Nom du produit (ex: Mille-feuille)"
+            style="flex: 2"
+          />
+          <input
+            type="number"
+            id="stockQuantity"
+            placeholder="Quantité"
+            min="0"
+            style="flex: 1"
+          />
+          <select id="stockCategory" style="flex: 1">
+            <option value="gateau">Gâteau</option>
+            <option value="viennoiserie">Viennoiserie</option>
+            <option value="biscuit">Biscuit</option>
+            <option value="autre">Autre</option>
+          </select>
+          <button class="btn" onclick="updateStock()">
+            <i class="fas fa-save"></i> Mettre à jour
+          </button>
+        </div>
+
+        <div
+          class="alert-section"
+          id="stockAlerts"
+          style="margin: 15px 0"
+        ></div>
+
+        <h3><i class="fas fa-list"></i> Inventaire Actuel</h3>
+        <div class="stock-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th>Catégorie</th>
+                <th>Quantité</th>
+                <th>Dernière Mise à Jour</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <button class="btn" onclick="showDashboard()" style="margin-top: 20px">
+        <i class="fas fa-arrow-left"></i> Retour au tableau de bord
+      </button>
+    </div>
+
+    <div class="container" id="historyContainer" style="display: none">
+      <div class="history-header">
+        <h2 class="history-title">
+          <i class="fas fa-history"></i> Historique des Ventes
+        </h2>
+        <button class="btn btn-danger" onclick="resetHistory()">
+          <i class="fas fa-trash-alt"></i> Réinitialiser Historique
+        </button>
+      </div>
+      <div id="historyContent"></div>
+      <button class="btn" onclick="showDashboard()">
+        <i class="fas fa-arrow-left"></i> Retour
+      </button>
+    </div>
+
+    <div class="container" id="recipesContainer" style="display: none">
+      <h2><i class="fas fa-book"></i> Livre de Recettes</h2>
+      <div class="recipe-form">
+        <h3><i class="fas fa-plus-circle"></i> Ajouter une Recette</h3>
+        <input
+          type="text"
+          id="recipeName"
+          placeholder="Nom de la recette"
+          style="width: 300px"
+        />
+        <select id="recipeCategory" style="width: 200px">
+          <option value="gateau">Gâteau</option>
+          <option value="viennoiserie">Viennoiserie</option>
+          <option value="biscuit">Biscuit</option>
+          <option value="autre">Autre</option>
+        </select>
+        <textarea
+          id="recipeContent"
+          placeholder="Ingrédients et instructions..."
+        ></textarea>
+        <button class="btn" onclick="saveRecipe()">
+          <i class="fas fa-save"></i> Enregistrer
+        </button>
+      </div>
+
+      <h3 style="margin-top: 30px"><i class="fas fa-list"></i> Vos Recettes</h3>
+      <div id="recipesList"></div>
+      <button class="btn" onclick="showDashboard()">
+        <i class="fas fa-arrow-left"></i> Retour
+      </button>
+    </div>
+
+    <div class="container" id="calendarContainer" style="display: none">
+      <h2><i class="fas fa-calendar"></i> Calendrier des Ventes</h2>
+      <div id="calendar"></div>
+      <button class="btn" onclick="showDashboard()">
+        <i class="fas fa-arrow-left"></i> Retour
+      </button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+    <script>
+      // Variables globales
+      const productCount = 18;
+      let chart, statsChart;
+      let historyData =
+        JSON.parse(localStorage.getItem("patisserie76_history")) || [];
+      let expensesData =
+        JSON.parse(localStorage.getItem("patisserie76_expenses")) || [];
+      let recipesData =
+        JSON.parse(localStorage.getItem("patisserie76_recipes")) || [];
+      let clientsData =
+        JSON.parse(localStorage.getItem("patisserie76_clients")) || [];
+      let stockData =
+        JSON.parse(localStorage.getItem("patisserie76_stock")) || [];
+      let currentData = [];
+
+      // Initialisation
+      function startApp() {
+        document.getElementById("welcome").style.display = "none";
+        document.getElementById("navbar").style.display = "block";
+        document.getElementById("app").style.display = "block";
+        initTable();
+        setupEventListeners();
+        updateDashboard();
+      }
+
+      function setupEventListeners() {
+        document
+          .getElementById("dashboardLink")
+          .addEventListener("click", showDashboard);
+        document
+          .getElementById("historyLink")
+          .addEventListener("click", showHistory);
+        document
+          .getElementById("stockLink")
+          .addEventListener("click", showStockManagement);
+        document
+          .getElementById("recipesLink")
+          .addEventListener("click", showRecipes);
+        document
+          .getElementById("calendarLink")
+          .addEventListener("click", showCalendar);
+      }
+
+      // Navigation
+      function showDashboard() {
+        document.getElementById("app").style.display = "block";
+        document.getElementById("historyContainer").style.display = "none";
+        document.getElementById("stockContainer").style.display = "none";
+        document.getElementById("recipesContainer").style.display = "none";
+        document.getElementById("calendarContainer").style.display = "none";
+        updateDashboard();
+      }
+
+      function showHistory() {
+        document.getElementById("app").style.display = "none";
+        document.getElementById("historyContainer").style.display = "block";
+        document.getElementById("stockContainer").style.display = "none";
+        document.getElementById("recipesContainer").style.display = "none";
+        document.getElementById("calendarContainer").style.display = "none";
+        renderHistory();
+      }
+
+      function showStockManagement() {
+        document.getElementById("app").style.display = "none";
+        document.getElementById("historyContainer").style.display = "none";
+        document.getElementById("stockContainer").style.display = "block";
+        document.getElementById("recipesContainer").style.display = "none";
+        document.getElementById("calendarContainer").style.display = "none";
+        renderStock();
+      }
+
+      function showRecipes() {
+        document.getElementById("app").style.display = "none";
+        document.getElementById("historyContainer").style.display = "none";
+        document.getElementById("stockContainer").style.display = "none";
+        document.getElementById("recipesContainer").style.display = "block";
+        document.getElementById("calendarContainer").style.display = "none";
+        renderRecipes();
+      }
+
+      function showCalendar() {
+        document.getElementById("app").style.display = "none";
+        document.getElementById("historyContainer").style.display = "none";
+        document.getElementById("stockContainer").style.display = "none";
+        document.getElementById("recipesContainer").style.display = "none";
+        document.getElementById("calendarContainer").style.display = "block";
+        initCalendar();
+      }
+
+      function switchTab(tabId) {
+        // Hide all tab contents
+        document.querySelectorAll(".tab-content").forEach((tab) => {
+          tab.classList.remove("active");
+        });
+
+        // Deactivate all tabs
+        document.querySelectorAll(".tab").forEach((tab) => {
+          tab.classList.remove("active");
+        });
+
+        // Activate selected tab
+        document.getElementById(tabId).classList.add("active");
+        document
+          .querySelector(`.tab[onclick="switchTab('${tabId}')"]`)
+          .classList.add("active");
+
+        // Update content if needed
+        if (tabId === "stats") updateStats();
+        if (tabId === "expenses") renderExpenses();
+        if (tabId === "loyalty") renderClients();
+      }
+
+      // =============================================
+      // GESTION DES STOCKS - NOUVELLE FONCTIONNALITÉ
+      // =============================================
+
+      function updateStock() {
+        const productName = document
+          .getElementById("stockProductName")
+          .value.trim();
+        const quantity =
+          parseInt(document.getElementById("stockQuantity").value) || 0;
+        const category = document.getElementById("stockCategory").value;
+
+        if (!productName) {
+          alert("Veuillez entrer un nom de produit");
+          return;
+        }
+
+        // Vérifier si le produit existe déjà
+        const existingProductIndex = stockData.findIndex(
+          (item) => item.name.toLowerCase() === productName.toLowerCase()
+        );
+
+        if (existingProductIndex !== -1) {
+          // Mise à jour du stock existant
+          stockData[existingProductIndex].quantity += quantity;
+          stockData[existingProductIndex].lastUpdate =
+            new Date().toLocaleString("fr-FR");
+          stockData[existingProductIndex].category = category;
+        } else {
+          // Ajout d'un nouveau produit
+          stockData.push({
+            id: Date.now(),
+            name: productName,
+            category: category,
+            quantity: quantity,
+            lastUpdate: new Date().toLocaleString("fr-FR"),
+          });
+        }
+
+        // Sauvegarder et rafraîchir
+        localStorage.setItem("patisserie76_stock", JSON.stringify(stockData));
+        renderStock();
+
+        // Réinitialiser le formulaire
+        document.getElementById("stockProductName").value = "";
+        document.getElementById("stockQuantity").value = "";
+
+        // Message de confirmation
+        alert(
+          `Stock ${
+            quantity >= 0 ? "ajouté" : "retiré"
+          } avec succès pour ${productName}`
+        );
+      }
+
+      function renderStock() {
+        const tbody = document.getElementById("stockTableBody");
+        tbody.innerHTML = "";
+        const alertsDiv = document.getElementById("stockAlerts");
+        alertsDiv.innerHTML = "";
+
+        if (stockData.length === 0) {
+          tbody.innerHTML =
+            "<tr><td colspan='5'>Aucun produit en stock</td></tr>";
+          return;
+        }
+
+        // Trier par quantité (croissant pour voir les stocks faibles en premier)
+        stockData.sort((a, b) => a.quantity - b.quantity);
+
+        // Vérifier les stocks faibles
+        const lowStockItems = stockData.filter((item) => item.quantity < 5);
+        if (lowStockItems.length > 0) {
+          const alertMessage = lowStockItems
+            .map((item) => `${item.name} (${item.quantity} restant(s))`)
+            .join(", ");
+
+          alertsDiv.innerHTML = `
+            <div class="stats-card stock-alert">
+              <h4><i class="fas fa-exclamation-triangle"></i> Attention - Stocks Faibles</h4>
+              <p>${alertMessage}</p>
+            </div>
+          `;
+        }
+
+        stockData.forEach((item) => {
+          const tr = document.createElement("tr");
+          if (item.quantity < 5) {
+            tr.classList.add("low-stock");
+          }
+
+          tr.innerHTML = `
+            <td>${item.name}</td>
+            <td>${item.category}</td>
+            <td>${item.quantity}</td>
+            <td>${item.lastUpdate}</td>
+            <td>
+              <button class="btn btn-danger" onclick="deleteStockItem(${item.id})" style="padding: 5px 10px; font-size: 12px;">
+                <i class="fas fa-trash"></i> Supprimer
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function deleteStockItem(id) {
+        if (
+          confirm(
+            "Êtes-vous sûr de vouloir supprimer ce produit de l'inventaire ?"
+          )
+        ) {
+          stockData = stockData.filter((item) => item.id !== id);
+          localStorage.setItem("patisserie76_stock", JSON.stringify(stockData));
+          renderStock();
+          alert("Produit supprimé de l'inventaire");
+        }
+      }
+
+      // =============================================
+      // FONCTIONS EXISTANTES (adaptées si nécessaire)
+      // =============================================
+
+      // Gestion des produits
+      function initTable() {
+        const table = document.getElementById("tableBody");
+        table.innerHTML = "";
+
+        for (let i = 0; i < productCount; i++) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+                    <td><input type="text" placeholder="Produit ${
+                      i + 1
+                    }" onchange="saveData()"></td>
+                    <td>
+                        <select onchange="saveData()">
+                            <option value="gateau">Gâteau</option>
+                            <option value="viennoiserie">Viennoiserie</option>
+                            <option value="biscuit">Biscuit</option>
+                            <option value="autre">Autre</option>
+                        </select>
+                    </td>
+                    <td><input type="number" min="0" value="0" onchange="saveData()"></td>
+                    <td><input type="number" min="0" value="0" onchange="saveData()"></td>
+                    <td><input type="number" min="0" value="0" onchange="saveData()"></td>
+                    <td><input type="number" min="0" step="0.01" value="0" onchange="saveData()"></td>
+                    <td class="profit">0 DT</td>
+                `;
+          table.appendChild(tr);
+        }
+        loadData();
+      }
+
+      function saveData() {
+        const rows = document.querySelectorAll("#tableBody tr");
+        const data = [];
+        let totalProfit = 0;
+        let totalSales = 0;
+        let alertShown = false;
+
+        rows.forEach((row) => {
+          const inputs = row.querySelectorAll("input, select");
+          const name = inputs[0].value;
+          const category = inputs[1].value;
+          const initial = parseFloat(inputs[2].value) || 0;
+          const restant = parseFloat(inputs[3].value) || 0;
+          const retour = parseFloat(inputs[4].value) || 0;
+          const prix = parseFloat(inputs[5].value) || 0;
+          const ventes = Math.max(0, initial - restant - retour);
+          const profit = ventes * prix;
+
+          // Mise à jour de l'affichage
+          row.querySelector(".profit").textContent = profit.toFixed(2) + " DT";
+
+          // Alertes de stock faible
+          if (initial > 0 && restant / initial < 0.2) {
+            row.classList.add("low-stock");
+            if (!alertShown && name) {
+              alertShown = true;
+            }
+          } else {
+            row.classList.remove("low-stock");
+            alertShown = true;
+          }
+
+          data.push({
+            name,
+            category,
+            initial,
+            restant,
+            retour,
+            prix,
+            profit,
+            ventes,
+          });
+          totalProfit += profit;
+          totalSales += ventes;
+        });
+
+        // Mise à jour du résumé
+        document.getElementById("dailySummary").innerHTML = `
+                <div class="stats-card">
+                    <h4><i class="fas fa-coins"></i> Résumé du Jour</h4>
+                    <p><b>Profit Total:</b> ${totalProfit.toFixed(2)} DT</p>
+                    <p><b>Ventes Total:</b> ${totalSales} unités</p>
+                </div>
+            `;
+
+        document.getElementById(
+          "todayProfit"
+        ).textContent = `Profit: ${totalProfit.toFixed(2)} DT`;
+        document.getElementById(
+          "todaySales"
+        ).textContent = `Ventes: ${totalSales} unités`;
+
+        // Sauvegarde des données
+        currentData = data;
+        localStorage.setItem("patisserie76", JSON.stringify(data));
+        drawChart(data);
+      }
+
+      function loadData() {
+        const saved = localStorage.getItem("patisserie76");
+        if (!saved) return;
+
+        const data = JSON.parse(saved);
+        const rows = document.querySelectorAll("#tableBody tr");
+
+        data.forEach((prod, i) => {
+          if (i >= rows.length) return;
+
+          const inputs = rows[i].querySelectorAll("input, select");
+          if (!prod) return;
+
+          inputs[0].value = prod.name || "";
+          inputs[1].value = prod.category || "gateau";
+          inputs[2].value = prod.initial || 0;
+          inputs[3].value = prod.restant || 0;
+          inputs[4].value = prod.retour || 0;
+          inputs[5].value = prod.prix || 0;
+        });
+
+        saveData();
+      }
+
+      function resetAll() {
+        if (
+          confirm(
+            "Êtes-vous sûr de vouloir réinitialiser toutes les données actuelles ?"
+          )
+        ) {
+          localStorage.removeItem("patisserie76");
+          initTable();
+        }
+      }
+
+      function filterProducts(query) {
+        const rows = document.querySelectorAll("#tableBody tr");
+        rows.forEach((row) => {
+          const name = row.querySelectorAll("input")[0].value.toLowerCase();
+          const category = row
+            .querySelectorAll("select")[0]
+            .value.toLowerCase();
+          const shouldShow =
+            name.includes(query.toLowerCase()) ||
+            category.includes(query.toLowerCase());
+          row.style.display = shouldShow ? "" : "none";
+        });
+      }
+
+      // Fonctions PDF et Excel
+      function generatePDF(saveToHistory = false) {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF();
+        const canvas = document.getElementById("chart");
+
+        // En-tête
+        pdf.setFontSize(16);
+        pdf.text("Rapport de Vente - Société 76", 20, 20);
+        pdf.setFontSize(12);
+        const currentDate = new Date().toLocaleString("fr-FR");
+        pdf.text(currentDate, 20, 30);
+
+        // Données du tableau
+        let y = 40;
+        let totalProfit = 0;
+        let tableData = [];
+
+        currentData.forEach((prod) => {
+          pdf.text(
+            `${prod.name || "Produit"} | Ventes: ${
+              prod.ventes
+            } | Profit: ${prod.profit.toFixed(2)} DT`,
+            20,
+            y
+          );
+          y += 10;
+          totalProfit += prod.profit;
+          tableData.push(prod);
+        });
+
+        // Total
+        pdf.text(`Total Profit: ${totalProfit.toFixed(2)} DT`, 20, y + 5);
+
+        // Graphique
+        const chartImage = canvas.toDataURL("image/png");
+        pdf.addImage(chartImage, "PNG", 15, y + 15, 180, 80);
+
+        if (saveToHistory) {
+          // Sauvegarde dans l'historique
+          const pdfBlob = pdf.output("blob");
+          const pdfUrl = URL.createObjectURL(pdfBlob);
+
+          historyData.push({
+            date: currentDate,
+            data: tableData,
+            total: totalProfit,
+            pdfUrl: pdfUrl,
+          });
+
+          localStorage.setItem(
+            "patisserie76_history",
+            JSON.stringify(historyData)
+          );
+          alert("Enregistrement ajouté à l'historique !");
+          renderHistory();
+        } else {
+          // Téléchargement direct
+          pdf.save(`rapport_76_${currentDate.replace(/[/:]/g, "-")}.pdf`);
+        }
+
+        // Son de confirmation
+        new Audio(
+          "https://cdn.pixabay.com/download/audio/2022/03/15/audio_c7a3185cf7.mp3"
+        ).play();
+      }
+
+      function exportToExcel() {
+        const data = currentData.map((prod) => ({
+          Produit: prod.name || "Produit",
+          Catégorie: prod.category,
+          "Stock initial": prod.initial,
+          "Stock restant": prod.restant,
+          Retour: prod.retour,
+          Prix: prod.prix + " DT",
+          Ventes: prod.ventes,
+          Profit: prod.profit.toFixed(2) + " DT",
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(data);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Ventes");
+        XLSX.writeFile(workbook, "rapport_ventes.xlsx");
+      }
+
+      function exportInventory() {
+        const data = currentData
+          .filter((prod) => prod.name) // Filtrer les produits nommés
+          .map((prod) => ({
+            Produit: prod.name,
+            Catégorie: prod.category,
+            "Stock restant": prod.restant,
+            "Niveau stock":
+              prod.initial > 0
+                ? ((prod.restant / prod.initial) * 100).toFixed(0) + "%"
+                : "0%",
+            Statut:
+              prod.initial > 0 && prod.restant / prod.initial < 0.2
+                ? "FAIBLE"
+                : "OK",
+          }));
+
+        const worksheet = XLSX.utils.json_to_sheet(data);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Inventaire");
+        XLSX.writeFile(workbook, "inventaire_patisserie.xlsx");
+      }
+
+      // Graphiques
+      function drawChart(data) {
+        const ctx = document.getElementById("chart").getContext("2d");
+        const labels = data.map((p) => p.name || "Produit");
+        const profits = data.map((p) => p.profit);
+
+        if (chart) chart.destroy();
+
+        chart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Profit (DT)",
+                data: profits,
+                backgroundColor: "#ff5e62",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: false },
+              title: { display: true, text: "Profits par Produit" },
+            },
+          },
+        });
+      }
+
+      function updateStats() {
+        if (currentData.length === 0) return;
+
+        // Meilleure vente
+        const bestSeller = [...currentData].sort(
+          (a, b) => b.ventes - a.ventes
+        )[0];
+        document.getElementById("bestSeller").textContent = `${
+          bestSeller.name || "Produit"
+        } (${bestSeller.ventes} ventes)`;
+
+        // Marge moyenne
+        const avgMargin =
+          currentData.reduce((sum, prod) => sum + prod.profit, 0) /
+          currentData.length;
+        document.getElementById("avgMargin").textContent = `${avgMargin.toFixed(
+          2
+        )} DT`;
+
+        // Stocks faibles
+        const lowStockCount = currentData.filter(
+          (prod) => prod.initial > 0 && prod.restant / prod.initial < 0.2
+        ).length;
+        document.getElementById(
+          "lowStockCount"
+        ).textContent = `${lowStockCount} produits`;
+
+        // Graphique statistique
+        updateStatsChart();
+      }
+
+      function updateStatsChart() {
+        const ctx = document.getElementById("statsChart").getContext("2d");
+        const categories = ["gateau", "viennoiserie", "biscuit", "autre"];
+        const categoryData = categories.map((cat) =>
+          currentData
+            .filter((p) => p.category === cat)
+            .reduce((sum, p) => sum + p.profit, 0)
+        );
+
+        if (statsChart) statsChart.destroy();
+
+        statsChart = new Chart(ctx, {
+          type: "pie",
+          data: {
+            labels: ["Gâteaux", "Viennoiseries", "Biscuits", "Autres"],
+            datasets: [
+              {
+                data: categoryData,
+                backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0"],
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              title: { display: true, text: "Répartition par Catégorie" },
+            },
+          },
+        });
+      }
+
+      // Historique
+      function renderHistory() {
+        const historyContent = document.getElementById("historyContent");
+        historyContent.innerHTML = "";
+
+        if (historyData.length === 0) {
+          historyContent.innerHTML =
+            "<p>Aucun enregistrement dans l'historique</p>";
+          return;
+        }
+
+        // Trier par date (récent -> ancien)
+        historyData.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        historyData.forEach((record, index) => {
+          const historyItem = document.createElement("div");
+          historyItem.className = "history-item";
+          historyItem.innerHTML = `
+                    <span class="history-date">${record.date}</span>
+                    <span class="history-total">Total: ${record.total.toFixed(
+                      2
+                    )} DT</span>
+                    <div style="clear: both;"></div>
+                    <iframe class="pdf-preview" id="pdf-preview-${index}"></iframe>
+                `;
+
+          historyItem.addEventListener("click", () => {
+            const preview = historyItem.querySelector(".pdf-preview");
+            if (preview.style.display === "block") {
+              preview.style.display = "none";
+            } else {
+              // Masquer tous les autres aperçus
+              document
+                .querySelectorAll(".pdf-preview")
+                .forEach((p) => (p.style.display = "none"));
+              // Afficher cet aperçu
+              preview.style.display = "block";
+              preview.src = record.pdfUrl;
+            }
+          });
+
+          historyContent.appendChild(historyItem);
+        });
+      }
+
+      function resetHistory() {
+        if (
+          confirm(
+            "Êtes-vous sûr de vouloir supprimer tout l'historique ? Cette action est irréversible."
+          )
+        ) {
+          historyData = [];
+          localStorage.removeItem("patisserie76_history");
+          renderHistory();
+          alert("L'historique a été réinitialisé avec succès.");
+        }
+      }
+
+      // Gestion des dépenses
+      function recordExpense() {
+        const amount = parseFloat(
+          document.getElementById("expenseAmount").value
+        );
+        const desc = document.getElementById("expenseDesc").value.trim();
+        const category = document.getElementById("expenseCategory").value;
+
+        if (!amount || !desc) {
+          alert("Veuillez entrer un montant et une description");
+          return;
+        }
+
+        const newExpense = {
+          date: new Date().toLocaleString("fr-FR"),
+          description: desc,
+          category,
+          amount,
+        };
+
+        expensesData.push(newExpense);
+        localStorage.setItem(
+          "patisserie76_expenses",
+          JSON.stringify(expensesData)
+        );
+        renderExpenses();
+
+        // Réinitialiser le formulaire
+        document.getElementById("expenseAmount").value = "";
+        document.getElementById("expenseDesc").value = "";
+
+        alert("Dépense enregistrée avec succès !");
+      }
+
+      function renderExpenses() {
+        const tbody = document.getElementById("expensesBody");
+        tbody.innerHTML = "";
+
+        if (expensesData.length === 0) {
+          tbody.innerHTML =
+            "<tr><td colspan='4'>Aucune dépense enregistrée</td></tr>";
+          return;
+        }
+
+        // Trier par date (récent -> ancien)
+        expensesData.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        expensesData.slice(0, 20).forEach((expense) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+                    <td>${expense.date}</td>
+                    <td>${expense.description}</td>
+                    <td>${expense.category}</td>
+                    <td>${expense.amount.toFixed(2)} DT</td>
+                `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Gestion des recettes
+      function saveRecipe() {
+        const name = document.getElementById("recipeName").value.trim();
+        const content = document.getElementById("recipeContent").value.trim();
+        const category = document.getElementById("recipeCategory").value;
+
+        if (!name || !content) {
+          alert("Veuillez entrer un nom et le contenu de la recette");
+          return;
+        }
+
+        const newRecipe = {
+          id: Date.now(),
+          name,
+          category,
+          content,
+          date: new Date().toLocaleString("fr-FR"),
+        };
+
+        recipesData.push(newRecipe);
+        localStorage.setItem(
+          "patisserie76_recipes",
+          JSON.stringify(recipesData)
+        );
+        renderRecipes();
+
+        // Réinitialiser le formulaire
+        document.getElementById("recipeName").value = "";
+        document.getElementById("recipeContent").value = "";
+
+        alert("Recette enregistrée avec succès !");
+      }
+
+      function renderRecipes() {
+        const recipesList = document.getElementById("recipesList");
+        recipesList.innerHTML = "";
+
+        if (recipesData.length === 0) {
+          recipesList.innerHTML = "<p>Aucune recette enregistrée</p>";
+          return;
+        }
+
+        // Trier par date (récent -> ancien)
+        recipesData.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        recipesData.forEach((recipe) => {
+          const recipeCard = document.createElement("div");
+          recipeCard.className = "history-item";
+          recipeCard.innerHTML = `
+                    <h3>${recipe.name} <small>(${recipe.category})</small></h3>
+                    <p><small>Créée le: ${recipe.date}</small></p>
+                    <div class="recipe-content" style="white-space: pre-line; margin-top: 10px;">${recipe.content}</div>
+                    <button class="btn btn-danger" style="margin-top: 10px;" onclick="deleteRecipe(${recipe.id})">
+                        <i class="fas fa-trash"></i> Supprimer
+                    </button>
+                `;
+          recipesList.appendChild(recipeCard);
+        });
+      }
+
+      function deleteRecipe(id) {
+        if (confirm("Êtes-vous sûr de vouloir supprimer cette recette ?")) {
+          recipesData = recipesData.filter((recipe) => recipe.id !== id);
+          localStorage.setItem(
+            "patisserie76_recipes",
+            JSON.stringify(recipesData)
+          );
+          renderRecipes();
+          alert("Recette supprimée avec succès !");
+        }
+      }
+
+      // Programme de fidélité
+      function addClient() {
+        const name = document.getElementById("clientName").value.trim();
+        const phone = document.getElementById("clientPhone").value.trim();
+
+        if (!name || !phone) {
+          alert("Veuillez entrer un nom et un numéro de téléphone");
+          return;
+        }
+
+        if (clientsData.some((c) => c.phone === phone)) {
+          alert("Un client avec ce numéro existe déjà");
+          return;
+        }
+
+        const newClient = {
+          id: Date.now(),
+          name,
+          phone,
+          points: 0,
+          lastVisit: new Date().toLocaleString("fr-FR"),
+        };
+
+        clientsData.push(newClient);
+        localStorage.setItem(
+          "patisserie76_clients",
+          JSON.stringify(clientsData)
+        );
+        renderClients();
+
+        // Réinitialiser le formulaire
+        document.getElementById("clientName").value = "";
+        document.getElementById("clientPhone").value = "";
+
+        alert("Client ajouté avec succès !");
+      }
+
+      function addLoyaltyPoints() {
+        const clientId = parseInt(document.getElementById("clientList").value);
+        const points = parseInt(document.getElementById("pointsToAdd").value);
+
+        if (!clientId || !points) {
+          alert(
+            "Veuillez sélectionner un client et entrer un nombre de points"
+          );
+          return;
+        }
+
+        const client = clientsData.find((c) => c.id === clientId);
+        if (!client) {
+          alert("Client non trouvé");
+          return;
+        }
+
+        client.points += points;
+        client.lastVisit = new Date().toLocaleString("fr-FR");
+        localStorage.setItem(
+          "patisserie76_clients",
+          JSON.stringify(clientsData)
+        );
+        renderClients();
+
+        // Réinitialiser
+        document.getElementById("pointsToAdd").value = "";
+
+        alert(
+          `${points} points ajoutés à ${client.name} ! Total: ${client.points} points`
+        );
+      }
+
+      function renderClients() {
+        const tbody = document.getElementById("clientsBody");
+        tbody.innerHTML = "";
+
+        const clientSelect = document.getElementById("clientList");
+        clientSelect.innerHTML =
+          "<option value=''>Sélectionner un client</option>";
+
+        if (clientsData.length === 0) {
+          tbody.innerHTML =
+            "<tr><td colspan='4'>Aucun client enregistré</td></tr>";
+          return;
+        }
+
+        // Trier par points (décroissant)
+        clientsData.sort((a, b) => b.points - a.points);
+
+        clientsData.forEach((client) => {
+          // Ajouter au tableau
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+                    <td>${client.name}</td>
+                    <td>${client.phone}</td>
+                    <td>${client.points}</td>
+                    <td>${client.lastVisit}</td>
+                `;
+          tbody.appendChild(tr);
+
+          // Ajouter au select
+          const option = document.createElement("option");
+          option.value = client.id;
+          option.textContent = `${client.name} (${client.phone})`;
+          clientSelect.appendChild(option);
+        });
+      }
+
+      // Calendrier
+      function initCalendar() {
+        const calendarEl = document.getElementById("calendar");
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+          initialView: "dayGridMonth",
+          events: historyData.map((record) => ({
+            title: `${record.total.toFixed(2)} DT`,
+            start: new Date(record.date),
+            backgroundColor: record.total > 500 ? "#4CAF50" : "#FFC107",
+          })),
+          headerToolbar: {
+            left: "prev,next today",
+            center: "title",
+            right: "dayGridMonth,timeGridWeek,timeGridDay",
+          },
+          locale: "fr",
+        });
+        calendar.render();
+      }
+
+      // Mise à jour du tableau de bord
+      function updateDashboard() {
+        saveData(); // Met à jour les données courantes
+        updateStats();
+        renderExpenses();
+        renderClients();
+      }
+
+      // Initialisation au chargement
+      window.onload = function () {
+        // Charger toutes les données
+        if (localStorage.getItem("patisserie76_expenses")) {
+          expensesData = JSON.parse(
+            localStorage.getItem("patisserie76_expenses")
+          );
+        }
+
+        if (localStorage.getItem("patisserie76_recipes")) {
+          recipesData = JSON.parse(
+            localStorage.getItem("patisserie76_recipes")
+          );
+        }
+
+        if (localStorage.getItem("patisserie76_clients")) {
+          clientsData = JSON.parse(
+            localStorage.getItem("patisserie76_clients")
+          );
+        }
+
+        if (localStorage.getItem("patisserie76_stock")) {
+          stockData = JSON.parse(localStorage.getItem("patisserie76_stock"));
+        }
+      };
+    </script>
+  </body>
+</html>
